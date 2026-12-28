@@ -167,7 +167,7 @@ function rota() { const h = location.hash.replace(/^#/, '') || 'hoje'; const [r,
 function casca(atual, miolo) {
   const nav = ROTAS.map(([k, n]) => `<a href="#${k}"${atual === k ? ' aria-current="page"' : ''}>${n}</a>`).join('');
   const abas = ROTAS.map(([k, n]) => `<a href="#${k}"${atual === k ? ' aria-current="page"' : ''}>${ICON[k]}<span>${n}</span></a>`).join('');
-  return `<header class="topo"><div class="topo-in"><a class="marca" href="#hoje" aria-label="Início"><img src="icones/m8-simbolo-creme.svg" alt="M8"><span>Clientes</span></a>
+  return `<header class="topo"><div class="topo-in"><a class="marca" href="#hoje" aria-label="Início"><img src="icones/m8-simbolo-creme.svg" alt=""><span>M8 Solutions</span></a>
     <nav class="nav" aria-label="Telas">${nav}</nav><span class="sync" id="sync"></span><button class="btn-topo" data-a="sair">Sair</button></div></header>
     <main>${miolo}</main><nav class="abas" aria-label="Telas">${abas}</nav>`;
 }
