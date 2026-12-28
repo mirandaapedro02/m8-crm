@@ -164,3 +164,8 @@ label.c textarea{resize:vertical;min-height:70px}
 .mes-nome{font:500 20px/1 Cormorant,Georgia,serif;min-width:150px;text-align:center}
 .link{background:none;border:0;padding:0;color:var(--bronze);text-decoration:underline;cursor:pointer;font:inherit}
 @media (max-width:760px){.abas a{font-size:11px}.saldo-linha{min-width:0}}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg label{display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--linha);border-radius:var(--r-in);padding:10px;font-size:16px;font-weight:500;color:var(--marinho);background:#FCFBF8;cursor:pointer}
+.seg input{accent-color:var(--marinho)}
+.seg .seg-ent:has(input:checked){border-color:var(--bom);background:var(--bom-claro);color:var(--bom)}
+.seg .seg-sai:has(input:checked){border-color:var(--ruim);background:var(--ruim-claro);color:var(--ruim)}

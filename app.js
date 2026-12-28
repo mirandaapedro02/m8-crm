@@ -305,8 +305,6 @@ function telaPagamentos() {
 /* Caixa: saldo e movimentações da conta da M8.
    O saldo parte da última conferência (o saldo que o banco mostrava naquele dia).
    Entram depois dela: recebimentos marcados nos Pagamentos e os lançamentos feitos aqui. */
-const CAT_SAIDA = ['DAS do MEI', 'Ferramentas e assinaturas', 'Domínio e hospedagem', 'Anúncios da M8', 'Equipamento', 'Retirada do Pedro', 'Taxas do banco', 'Outros'];
-const CAT_ENTRADA = ['Cliente', 'Outros'];
 let mesCaixa = null;
 function ancora() { return S.movs.filter(m => m.tipo === 'saldo').sort((a, b) => (b.data + (b.criado || '')).localeCompare(a.data + (a.criado || '')))[0] || null; }
 function linhasCaixa() {
@@ -328,40 +326,45 @@ function telaCaixa() {
   const sai = doMes.filter(x => x.valor < 0).reduce((s, x) => s - x.valor, 0);
   const saldo = a ? a.valor + l.filter(x => x.data > a.data).reduce((s, x) => s + x.valor, 0) : null;
   const sinal = v => (v < 0 ? '− ' : '+ ') + brl(Math.abs(v));
-  const linha = x => `<li class="item"><button class="item-txt card-link linha-btn" data-a="${x.pg ? 'editaPg' : 'editaMov'}" data-id="${esc(x.pg ? x.pg.id : x.id)}"><b>${esc(x.desc || x.cat || 'Movimentação')}</b><span>${fd(x.data)} · ${esc(x.cat || '')}${a && x.data <= a.data ? ' · antes da conferência' : ''}</span></button><span class="valor ${x.valor < 0 ? 'saida' : 'entrada'}">${sinal(x.valor)}</span>${x.saldo != null ? `<span class="mut saldo-linha">${brl(x.saldo)}</span>` : ''}</li>`;
+  const linha = x => `<li class="item"><button class="item-txt card-link linha-btn" data-a="${x.pg ? 'editaPg' : 'editaMov'}" data-id="${esc(x.pg ? x.pg.id : x.id)}"><b>${esc(x.desc || 'Sem motivo')}</b><span>${fd(x.data)} · ${x.pg ? 'Recebimento de cliente' : x.valor < 0 ? 'Saída' : 'Entrada'}${a && x.data <= a.data ? ' · antes da conferência' : ''}</span></button><span class="valor ${x.valor < 0 ? 'saida' : 'entrada'}">${sinal(x.valor)}</span>${x.saldo != null ? `<span class="mut saldo-linha">${brl(x.saldo)}</span>` : ''}</li>`;
   const conf = S.movs.filter(m => m.tipo === 'saldo' && refMes(m.data) === ref);
   return `<div class="cab"><div><p class="eyebrow">Conta da M8</p><h1 class="tit">Caixa</h1></div>
-    <div class="acoes"><button class="btn g" data-a="novaMov" data-id="entrada">Entrada</button><button class="btn" data-a="novaMov" data-id="saida">Saída</button></div></div>
+</div>
    <div class="kpis">
     <div class="kpi"><small>Saldo agora</small>${a ? `<b>${brl(saldo) || 'R$ 0'}</b><small>conferido com o banco em ${fd(a.data)} · <button class="link" data-a="conferir">conferir de novo</button></small>` : `<b>?</b><small><button class="link" data-a="conferir">Informe o saldo da conta</button> para o app começar a conta</small>`}</div>
     <div class="kpi"><small>Entrou em ${MESES[+ref.slice(5) - 1]}</small><b>${brl(ent) || 'R$ 0'}</b></div>
     <div class="kpi"><small>Saiu em ${MESES[+ref.slice(5) - 1]}</small><b>${brl(sai) || 'R$ 0'}</b></div>
    </div>
+   <section class="bloco"><h2>Lançamentos</h2>
+    <div class="campos" id="lform">
+     <div class="c full"><span class="mut">Entrada ou saída?</span><div class="seg" role="radiogroup" aria-label="Entrada ou saída">
+      <label class="seg-ent"><input type="radio" name="ltipo" value="entrada">Entrada</label><label class="seg-sai"><input type="radio" name="ltipo" value="saida">Saída</label></div></div>
+     <label class="c">Valor (R$)<input name="lvalor" inputmode="decimal" placeholder="0,00" data-enter="lancar"></label>
+     <label class="c">Dia<input name="ldata" type="date" value="${hoje()}"></label>
+     <label class="c full">Motivo<input name="lmotivo" placeholder="Ex.: DAS do MEI, assinatura do Claude, reembolso da Meta" data-enter="lancar"></label>
+    </div><div class="acoes"><button class="btn" data-a="lancar" type="button">Lançar</button></div><p></p></section>
    <section class="bloco"><h2><span class="mes"><button class="btn g s" data-a="mesCx" data-id="-1" aria-label="Mês anterior">‹</button><span class="mes-nome">${nomeMes(ref)}</span><button class="btn g s" data-a="mesCx" data-id="1" aria-label="Próximo mês">›</button></span><small>${a ? 'saldo depois de cada uma' : ''}</small></h2>
-    ${doMes.length || conf.length ? `<ul class="lista">${[...doMes].reverse().map(linha).join('')}${conf.map(m => `<li class="item"><button class="item-txt card-link linha-btn" data-a="editaMov" data-id="${esc(m.id)}"><b>Saldo conferido com o banco</b><span>${fd(m.data)}</span></button><span class="valor">${brl(m.valor)}</span></li>`).join('')}</ul>` : '<p class="vazio">Nenhuma movimentação neste mês. Os recebimentos marcados em Pagamentos aparecem aqui sozinhos; o resto entra pelos botões Entrada e Saída.</p>'}</section>`;
+    ${doMes.length || conf.length ? `<ul class="lista">${[...doMes].reverse().map(linha).join('')}${conf.map(m => `<li class="item"><button class="item-txt card-link linha-btn" data-a="editaMov" data-id="${esc(m.id)}"><b>Saldo conferido com o banco</b><span>${fd(m.data)}</span></button><span class="valor">${brl(m.valor)}</span></li>`).join('')}</ul>` : '<p class="vazio">Nada lançado neste mês. Os recebimentos marcados em Pagamentos aparecem aqui sozinhos.</p>'}</section>`;
 }
 function janelaMov(m) {
   const novo = !S.movs.includes(m);
   const saldo = m.tipo === 'saldo';
-  const cats = (m.tipo === 'saida' ? CAT_SAIDA : CAT_ENTRADA).map(c => `<option${(m.cat || '') === c ? ' selected' : ''}>${esc(c)}</option>`).join('');
-  const clientes = ['<option value="">Nenhum</option>', ...S.contas.filter(c => c.etapa === 'cliente' || c.etapa === 'pausado').sort((a, b) => a.nome.localeCompare(b.nome)).map(c => `<option value="${esc(c.id)}"${m.conta === c.id ? ' selected' : ''}>${esc(c.nome)}</option>`)].join('');
   const corpo = saldo
     ? `<label class="c">Saldo no banco (R$)<input name="valor" inputmode="decimal" value="${m.valor != null ? esc(String(m.valor).replace('.', ',')) : ''}" data-enter="jok"></label><label class="c">Dia<input name="data" type="date" value="${esc(m.data || hoje())}"></label>`
-    : `<label class="c full">Descrição<input name="desc" value="${esc(m.desc)}" placeholder="${m.tipo === 'saida' ? 'Ex.: assinatura do Claude' : 'Ex.: reembolso da Meta'}" data-enter="jok"></label>
+    : `<label class="c">Entrada ou saída<select name="tipo"><option value="entrada"${m.tipo === 'entrada' ? ' selected' : ''}>Entrada</option><option value="saida"${m.tipo === 'saida' ? ' selected' : ''}>Saída</option></select></label>
        <label class="c">Valor (R$)<input name="valor" inputmode="decimal" value="${m.valor != null ? esc(String(m.valor).replace('.', ',')) : ''}" data-enter="jok"></label>
-       <label class="c">Dia<input name="data" type="date" value="${esc(m.data || hoje())}"></label>
-       <label class="c">Categoria<select name="cat">${cats}</select></label>
-       <label class="c">Cliente<select name="conta">${clientes}</select></label>`;
+       <label class="c full">Motivo<input name="desc" value="${esc(m.desc)}" data-enter="jok"></label>
+       <label class="c">Dia<input name="data" type="date" value="${esc(m.data || hoje())}"></label>`;
   janela.ok = () => {
     const v = num(valJ('valor'));
     if (v == null || (!saldo && v <= 0)) { toast(saldo ? 'Falta o saldo' : 'Falta o valor'); return; }
     m.valor = Math.abs(v) * (saldo && v < 0 ? -1 : 1); m.data = valJ('data') || hoje();
-    if (!saldo) { m.desc = valJ('desc'); m.cat = valJ('cat'); m.conta = valJ('conta') || null; }
+    if (!saldo) { m.desc = valJ('desc'); m.tipo = valJ('tipo') === 'saida' ? 'saida' : 'entrada'; }
     m.por = me ? me.nome : '';
     if (novo) S.movs.push(m);
-    agenda(); fecha(); render(); toast(saldo ? 'Saldo conferido' : m.tipo === 'saida' ? 'Saída lançada' : 'Entrada lançada');
+    agenda(); fecha(); render(); toast(saldo ? 'Saldo conferido' : 'Lançamento salvo');
   };
-  janela(saldo ? 'Conferir saldo' : (novo ? (m.tipo === 'saida' ? 'Nova saída' : 'Nova entrada') : (m.tipo === 'saida' ? 'Saída' : 'Entrada')),
+  janela(saldo ? 'Conferir saldo' : 'Lançamento',
     saldo ? 'Abra o app do banco e digite o saldo de hoje. A conta do app recomeça daqui.' : '',
     corpo, `${novo ? '' : `<button class="btn g perigo" data-a="apagaMov" data-id="${esc(m.id)}" type="button">Apagar</button>`}<button class="btn g" data-a="fechar" type="button">Cancelar</button><button class="btn" data-a="jok" type="button">Salvar</button>`);
 }
@@ -550,7 +553,16 @@ const ACOES = {
   novaCobranca(id) { const ref = mesVisto || refMes(hoje()); janelaPg({ id: novoId(), conta: id || '', tipo: id ? 'Implantação' : 'Outro', valor: null, venc: rota().r === 'pagamentos' && ref !== refMes(hoje()) ? ref + '-10' : hoje(), pago: null, criado: hoje() }); },
   dispensa(id) { const p = S.pagtos.find(x => x.id === id); if (!p) return; p.dispensado = !p.dispensado; agenda(); fecha(); render(); toast(p.dispensado ? 'Cobrança dispensada' : 'Voltou a cobrar'); },
   mesCx(n) { mesCaixa = mesMais(mesCaixa || refMes(hoje()), +n); render(); },
-  novaMov(tipo) { janelaMov({ id: novoId(), tipo, valor: null, data: hoje(), cat: tipo === 'saida' ? 'Outros' : 'Outros', criado: new Date().toISOString() }); },
+  lancar() {
+    const f = $('#lform'); const t = f.querySelector('[name=ltipo]:checked');
+    const v = num(f.querySelector('[name=lvalor]').value), motivo = f.querySelector('[name=lmotivo]').value.trim();
+    if (!t) { toast('Escolha se é entrada ou saída'); return; }
+    if (v == null || v <= 0) { toast('Falta o valor'); f.querySelector('[name=lvalor]').focus(); return; }
+    if (!motivo) { toast('Falta o motivo'); f.querySelector('[name=lmotivo]').focus(); return; }
+    const data = f.querySelector('[name=ldata]').value || hoje();
+    S.movs.push({ id: novoId(), tipo: t.value, valor: Math.abs(v), desc: motivo, data, por: me ? me.nome : '', criado: new Date().toISOString() });
+    mesCaixa = refMes(data); agenda(); render(); toast((t.value === 'saida' ? 'Saída' : 'Entrada') + ' lançada');
+  },
   conferir() { janelaMov({ id: novoId(), tipo: 'saldo', valor: null, data: hoje(), criado: new Date().toISOString() }); },
   editaMov(id) { const m = S.movs.find(x => x.id === id); if (m) janelaMov(m); },
   apagaMov(id) { S.movs = S.movs.filter(x => x.id !== id); agenda(); fecha(); render(); toast('Apagado'); },
