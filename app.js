@@ -315,7 +315,8 @@ function linhasCaixa() {
     l.push({ id: 'pg-' + p.id, data: p.pago, valor: p.valor || 0, desc: (c ? c.nome : 'Cliente') + ' · ' + (p.tipo || 'Cobrança') + (p.ref && p.tipo === 'Mensalidade' ? ' de ' + MESES[+p.ref.slice(5) - 1] : ''), cat: 'Cliente', conta: p.conta, pg: p });
   }
   l.sort((x, y) => x.data.localeCompare(y.data) || String(x.id).localeCompare(String(y.id)));
-  if (a) { let s = a.valor; for (const x of l) { if (x.data > a.data) { s += x.valor; x.saldo = s; } } }
+  // sem conferência: o saldo sai só dos lançamentos, a partir de zero
+  let sd = a ? a.valor : 0; for (const x of l) { if (!a || x.data > a.data) { sd += x.valor; x.saldo = sd; } }
   return { a, l };
 }
 function telaCaixa() {
@@ -324,14 +325,14 @@ function telaCaixa() {
   const doMes = l.filter(x => refMes(x.data) === ref);
   const ent = doMes.filter(x => x.valor > 0).reduce((s, x) => s + x.valor, 0);
   const sai = doMes.filter(x => x.valor < 0).reduce((s, x) => s - x.valor, 0);
-  const saldo = a ? a.valor + l.filter(x => x.data > a.data).reduce((s, x) => s + x.valor, 0) : null;
+  const saldo = (a ? a.valor : 0) + l.filter(x => !a || x.data > a.data).reduce((s, x) => s + x.valor, 0);
   const sinal = v => (v < 0 ? '− ' : '+ ') + brl(Math.abs(v));
   const linha = x => `<li class="item"><button class="item-txt card-link linha-btn" data-a="${x.pg ? 'editaPg' : 'editaMov'}" data-id="${esc(x.pg ? x.pg.id : x.id)}"><b>${esc(x.desc || 'Sem motivo')}</b><span>${fd(x.data)} · ${x.pg ? 'Recebimento de cliente' : x.valor < 0 ? 'Saída' : 'Entrada'}${a && x.data <= a.data ? ' · antes da conferência' : ''}</span></button><span class="valor ${x.valor < 0 ? 'saida' : 'entrada'}">${sinal(x.valor)}</span>${x.saldo != null ? `<span class="mut saldo-linha">${brl(x.saldo)}</span>` : ''}</li>`;
   const conf = S.movs.filter(m => m.tipo === 'saldo' && refMes(m.data) === ref);
   return `<div class="cab"><div><p class="eyebrow">Conta da M8</p><h1 class="tit">Caixa</h1></div>
 </div>
    <div class="kpis">
-    <div class="kpi"><small>Saldo agora</small>${a ? `<b>${brl(saldo) || 'R$ 0'}</b><small>conferido com o banco em ${fd(a.data)} · <button class="link" data-a="conferir">conferir de novo</button></small>` : `<b>?</b><small><button class="link" data-a="conferir">Informe o saldo da conta</button> para o app começar a conta</small>`}</div>
+    <div class="kpi"><small>Saldo agora</small><b>${brl(saldo) || 'R$ 0'}</b>${a ? `<small>conferido com o banco em ${fd(a.data)} · <button class="link" data-a="conferir">conferir de novo</button></small>` : `<small>pela soma dos lançamentos · <button class="link" data-a="conferir">acertar com o banco</button></small>`}</div>
     <div class="kpi"><small>Entrou em ${MESES[+ref.slice(5) - 1]}</small><b>${brl(ent) || 'R$ 0'}</b></div>
     <div class="kpi"><small>Saiu em ${MESES[+ref.slice(5) - 1]}</small><b>${brl(sai) || 'R$ 0'}</b></div>
    </div>
@@ -343,7 +344,7 @@ function telaCaixa() {
      <label class="c">Dia<input name="ldata" type="date" value="${hoje()}"></label>
      <label class="c full">Motivo<input name="lmotivo" placeholder="Ex.: DAS do MEI, assinatura do Claude, reembolso da Meta" data-enter="lancar"></label>
     </div><div class="acoes"><button class="btn" data-a="lancar" type="button">Lançar</button></div><p></p></section>
-   <section class="bloco"><h2><span class="mes"><button class="btn g s" data-a="mesCx" data-id="-1" aria-label="Mês anterior">‹</button><span class="mes-nome">${nomeMes(ref)}</span><button class="btn g s" data-a="mesCx" data-id="1" aria-label="Próximo mês">›</button></span><small>${a ? 'saldo depois de cada uma' : ''}</small></h2>
+   <section class="bloco"><h2><span class="mes"><button class="btn g s" data-a="mesCx" data-id="-1" aria-label="Mês anterior">‹</button><span class="mes-nome">${nomeMes(ref)}</span><button class="btn g s" data-a="mesCx" data-id="1" aria-label="Próximo mês">›</button></span><small>saldo depois de cada um</small></h2>
     ${doMes.length || conf.length ? `<ul class="lista">${[...doMes].reverse().map(linha).join('')}${conf.map(m => `<li class="item"><button class="item-txt card-link linha-btn" data-a="editaMov" data-id="${esc(m.id)}"><b>Saldo conferido com o banco</b><span>${fd(m.data)}</span></button><span class="valor">${brl(m.valor)}</span></li>`).join('')}</ul>` : '<p class="vazio">Nada lançado neste mês. Os recebimentos marcados em Pagamentos aparecem aqui sozinhos.</p>'}</section>`;
 }
 function janelaMov(m) {
