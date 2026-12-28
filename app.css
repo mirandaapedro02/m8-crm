@@ -155,3 +155,12 @@ label.c textarea{resize:vertical;min-height:70px}
 #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 @media (max-width:760px){#toast{bottom:calc(var(--barra) + 16px + env(safe-area-inset-bottom))}}
 @media (prefers-reduced-motion:reduce){#toast{transition:none}}
+
+/* caixa */
+.linha-btn{background:none;border:0;padding:0;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.valor.entrada{color:var(--bom)}
+.valor.saida{color:var(--ruim)}
+.saldo-linha{font-size:14px;min-width:90px;text-align:right}
+.mes-nome{font:500 20px/1 Cormorant,Georgia,serif;min-width:150px;text-align:center}
+.link{background:none;border:0;padding:0;color:var(--bronze);text-decoration:underline;cursor:pointer;font:inherit}
+@media (max-width:760px){.abas a{font-size:11px}.saldo-linha{min-width:0}}

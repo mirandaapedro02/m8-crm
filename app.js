@@ -38,8 +38,8 @@ let tt;
 const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2600); };
 
 /* ---------- estado ---------- */
-const COLS = ['contas', 'pagtos', 'notas'];
-let S = ler(KEY + '-dados', null) || { contas: [], pagtos: [], notas: [] };
+const COLS = ['contas', 'pagtos', 'notas', 'movs'];
+let S = ler(KEY + '-dados', null) || { contas: [], pagtos: [], notas: [], movs: [] };
 for (const c of COLS) if (!Array.isArray(S[c])) S[c] = [];
 let me = ler(KEY + '-me', null);
 const salvaLocal = () => grava(KEY + '-dados', S);
@@ -133,7 +133,7 @@ const agenda = () => { salvaLocal(); clearTimeout(nv.t); nv.t = setTimeout(sync,
 const editando = () => { const a = document.activeElement; return !!a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && !a.classList.contains('busca') || !$('#modal').hidden; };
 function marcaSync() { const el = $('#sync'); if (!el) return; el.textContent = nv.off ? 'Sem internet: guardado no aparelho' : 'Tudo salvo'; el.classList.toggle('off', nv.off); }
 function sessaoCaiu() { ses = null; grava(SES, null); me = null; grava(KEY + '-me', null); render(); toast('Seu acesso saiu. Entre de novo.'); }
-const limpaLocal = () => { S = { contas: [], pagtos: [], notas: [] }; base = {}; desde = ''; grava(BASE, null); grava(DESDE, null); grava(KEY + '-dados', null); };
+const limpaLocal = () => { S = { contas: [], pagtos: [], notas: [], movs: [] }; base = {}; desde = ''; grava(BASE, null); grava(DESDE, null); grava(KEY + '-dados', null); };
 
 /* ---------- mensalidades do mês ---------- */
 // Para cada cliente com valor e dia de pagamento, cria a cobrança do mês atual (uma só, id fixo).
@@ -157,9 +157,10 @@ const ICON = {
   hoje: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
   funil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 5h16l-6 8v5l-4 2v-7z"/></svg>',
   clientes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.8c1.6.8 2.6 2.5 3 5.2"/></svg>',
-  pagamentos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2.5" y="6" width="19" height="13" rx="2"/><path d="M2.5 10.5h19M6.5 15h4"/></svg>'
+  pagamentos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2.5" y="6" width="19" height="13" rx="2"/><path d="M2.5 10.5h19M6.5 15h4"/></svg>',
+  caixa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 7.5h14a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 7.5 15.5 4v3.5M15.5 14h2"/></svg>'
 };
-const ROTAS = [['hoje', 'Hoje'], ['funil', 'Funil'], ['clientes', 'Clientes'], ['pagamentos', 'Pagamentos']];
+const ROTAS = [['hoje', 'Hoje'], ['funil', 'Funil'], ['clientes', 'Clientes'], ['pagamentos', 'Pagamentos'], ['caixa', 'Caixa']];
 let filtroFunil = 'funil', buscaTxt = '', mesVisto = null;
 
 function rota() { const h = location.hash.replace(/^#/, '') || 'hoje'; const [r, id] = h.split('/'); return { r, id: id ? decodeURIComponent(id) : null }; }
@@ -182,6 +183,7 @@ function render() {
   else if (r === 'funil') html = telaFunil();
   else if (r === 'clientes') html = telaClientes();
   else if (r === 'pagamentos') html = telaPagamentos();
+  else if (r === 'caixa') html = telaCaixa();
   else html = telaHoje();
   const y = window.scrollY, mesma = render.ult === location.hash;
   app.innerHTML = casca(r === 'conta' || r === 'nova' ? (conta(id) && FUNIL.includes(conta(id).etapa) ? 'funil' : 'clientes') : r, html);
@@ -298,6 +300,70 @@ function telaPagamentos() {
    <div class="kpis"><div class="kpi"><small>Previsto</small><b>${brl(prev) || 'R$ 0'}</b></div><div class="kpi"><small>Recebido</small><b>${brl(rec) || 'R$ 0'}</b></div><div class="kpi"><small>Falta</small><b>${brl(prev - rec) || 'R$ 0'}</b></div></div>
    <section class="bloco"><h2>Cobranças do mês <button class="btn g s" data-a="novaCobranca">Nova cobrança</button></h2>
    ${l.length ? `<ul class="lista">${l.map(p => { const c = conta(p.conta) || { nome: '?' }; return `<li class="item"><a class="item-txt card-link" href="#conta/${encodeURIComponent(p.conta)}"><b>${esc(c.nome)}</b><span>${esc(p.tipo || 'Cobrança')} · <span class="valor">${brl(p.valor)}</span>${p.obs ? ' · ' + esc(p.obs) : ''}</span></a>${tag(p)}<button class="btn g s" data-a="editaPg" data-id="${esc(p.id)}">${p.pago || p.dispensado ? 'Ver' : 'Recebi'}</button></li>`; }).join('')}</ul>` : '<p class="vazio">Nenhuma cobrança neste mês. As mensalidades aparecem sozinhas no começo do mês para quem tem valor e dia de pagamento.</p>'}</section>`;
+}
+
+/* Caixa: saldo e movimentações da conta da M8.
+   O saldo parte da última conferência (o saldo que o banco mostrava naquele dia).
+   Entram depois dela: recebimentos marcados nos Pagamentos e os lançamentos feitos aqui. */
+const CAT_SAIDA = ['DAS do MEI', 'Ferramentas e assinaturas', 'Domínio e hospedagem', 'Anúncios da M8', 'Equipamento', 'Retirada do Pedro', 'Taxas do banco', 'Outros'];
+const CAT_ENTRADA = ['Cliente', 'Outros'];
+let mesCaixa = null;
+function ancora() { return S.movs.filter(m => m.tipo === 'saldo').sort((a, b) => (b.data + (b.criado || '')).localeCompare(a.data + (a.criado || '')))[0] || null; }
+function linhasCaixa() {
+  const a = ancora();
+  const l = S.movs.filter(m => m.tipo !== 'saldo').map(m => ({ id: m.id, data: m.data, valor: m.tipo === 'saida' ? -m.valor : m.valor, desc: m.desc, cat: m.cat, conta: m.conta, mov: m }));
+  for (const p of S.pagtos) if (p.pago && !p.dispensado && !p.foraDoCaixa) {
+    const c = conta(p.conta);
+    l.push({ id: 'pg-' + p.id, data: p.pago, valor: p.valor || 0, desc: (c ? c.nome : 'Cliente') + ' · ' + (p.tipo || 'Cobrança') + (p.ref && p.tipo === 'Mensalidade' ? ' de ' + MESES[+p.ref.slice(5) - 1] : ''), cat: 'Cliente', conta: p.conta, pg: p });
+  }
+  l.sort((x, y) => x.data.localeCompare(y.data) || String(x.id).localeCompare(String(y.id)));
+  if (a) { let s = a.valor; for (const x of l) { if (x.data > a.data) { s += x.valor; x.saldo = s; } } }
+  return { a, l };
+}
+function telaCaixa() {
+  const ref = mesCaixa || refMes(hoje());
+  const { a, l } = linhasCaixa();
+  const doMes = l.filter(x => refMes(x.data) === ref);
+  const ent = doMes.filter(x => x.valor > 0).reduce((s, x) => s + x.valor, 0);
+  const sai = doMes.filter(x => x.valor < 0).reduce((s, x) => s - x.valor, 0);
+  const saldo = a ? a.valor + l.filter(x => x.data > a.data).reduce((s, x) => s + x.valor, 0) : null;
+  const sinal = v => (v < 0 ? '− ' : '+ ') + brl(Math.abs(v));
+  const linha = x => `<li class="item"><button class="item-txt card-link linha-btn" data-a="${x.pg ? 'editaPg' : 'editaMov'}" data-id="${esc(x.pg ? x.pg.id : x.id)}"><b>${esc(x.desc || x.cat || 'Movimentação')}</b><span>${fd(x.data)} · ${esc(x.cat || '')}${a && x.data <= a.data ? ' · antes da conferência' : ''}</span></button><span class="valor ${x.valor < 0 ? 'saida' : 'entrada'}">${sinal(x.valor)}</span>${x.saldo != null ? `<span class="mut saldo-linha">${brl(x.saldo)}</span>` : ''}</li>`;
+  const conf = S.movs.filter(m => m.tipo === 'saldo' && refMes(m.data) === ref);
+  return `<div class="cab"><div><p class="eyebrow">Conta da M8</p><h1 class="tit">Caixa</h1></div>
+    <div class="acoes"><button class="btn g" data-a="novaMov" data-id="entrada">Entrada</button><button class="btn" data-a="novaMov" data-id="saida">Saída</button></div></div>
+   <div class="kpis">
+    <div class="kpi"><small>Saldo agora</small>${a ? `<b>${brl(saldo) || 'R$ 0'}</b><small>conferido com o banco em ${fd(a.data)} · <button class="link" data-a="conferir">conferir de novo</button></small>` : `<b>?</b><small><button class="link" data-a="conferir">Informe o saldo da conta</button> para o app começar a conta</small>`}</div>
+    <div class="kpi"><small>Entrou em ${MESES[+ref.slice(5) - 1]}</small><b>${brl(ent) || 'R$ 0'}</b></div>
+    <div class="kpi"><small>Saiu em ${MESES[+ref.slice(5) - 1]}</small><b>${brl(sai) || 'R$ 0'}</b></div>
+   </div>
+   <section class="bloco"><h2><span class="mes"><button class="btn g s" data-a="mesCx" data-id="-1" aria-label="Mês anterior">‹</button><span class="mes-nome">${nomeMes(ref)}</span><button class="btn g s" data-a="mesCx" data-id="1" aria-label="Próximo mês">›</button></span><small>${a ? 'saldo depois de cada uma' : ''}</small></h2>
+    ${doMes.length || conf.length ? `<ul class="lista">${[...doMes].reverse().map(linha).join('')}${conf.map(m => `<li class="item"><button class="item-txt card-link linha-btn" data-a="editaMov" data-id="${esc(m.id)}"><b>Saldo conferido com o banco</b><span>${fd(m.data)}</span></button><span class="valor">${brl(m.valor)}</span></li>`).join('')}</ul>` : '<p class="vazio">Nenhuma movimentação neste mês. Os recebimentos marcados em Pagamentos aparecem aqui sozinhos; o resto entra pelos botões Entrada e Saída.</p>'}</section>`;
+}
+function janelaMov(m) {
+  const novo = !S.movs.includes(m);
+  const saldo = m.tipo === 'saldo';
+  const cats = (m.tipo === 'saida' ? CAT_SAIDA : CAT_ENTRADA).map(c => `<option${(m.cat || '') === c ? ' selected' : ''}>${esc(c)}</option>`).join('');
+  const clientes = ['<option value="">Nenhum</option>', ...S.contas.filter(c => c.etapa === 'cliente' || c.etapa === 'pausado').sort((a, b) => a.nome.localeCompare(b.nome)).map(c => `<option value="${esc(c.id)}"${m.conta === c.id ? ' selected' : ''}>${esc(c.nome)}</option>`)].join('');
+  const corpo = saldo
+    ? `<label class="c">Saldo no banco (R$)<input name="valor" inputmode="decimal" value="${m.valor != null ? esc(String(m.valor).replace('.', ',')) : ''}" data-enter="jok"></label><label class="c">Dia<input name="data" type="date" value="${esc(m.data || hoje())}"></label>`
+    : `<label class="c full">Descrição<input name="desc" value="${esc(m.desc)}" placeholder="${m.tipo === 'saida' ? 'Ex.: assinatura do Claude' : 'Ex.: reembolso da Meta'}" data-enter="jok"></label>
+       <label class="c">Valor (R$)<input name="valor" inputmode="decimal" value="${m.valor != null ? esc(String(m.valor).replace('.', ',')) : ''}" data-enter="jok"></label>
+       <label class="c">Dia<input name="data" type="date" value="${esc(m.data || hoje())}"></label>
+       <label class="c">Categoria<select name="cat">${cats}</select></label>
+       <label class="c">Cliente<select name="conta">${clientes}</select></label>`;
+  janela.ok = () => {
+    const v = num(valJ('valor'));
+    if (v == null || (!saldo && v <= 0)) { toast(saldo ? 'Falta o saldo' : 'Falta o valor'); return; }
+    m.valor = Math.abs(v) * (saldo && v < 0 ? -1 : 1); m.data = valJ('data') || hoje();
+    if (!saldo) { m.desc = valJ('desc'); m.cat = valJ('cat'); m.conta = valJ('conta') || null; }
+    m.por = me ? me.nome : '';
+    if (novo) S.movs.push(m);
+    agenda(); fecha(); render(); toast(saldo ? 'Saldo conferido' : m.tipo === 'saida' ? 'Saída lançada' : 'Entrada lançada');
+  };
+  janela(saldo ? 'Conferir saldo' : (novo ? (m.tipo === 'saida' ? 'Nova saída' : 'Nova entrada') : (m.tipo === 'saida' ? 'Saída' : 'Entrada')),
+    saldo ? 'Abra o app do banco e digite o saldo de hoje. A conta do app recomeça daqui.' : '',
+    corpo, `${novo ? '' : `<button class="btn g perigo" data-a="apagaMov" data-id="${esc(m.id)}" type="button">Apagar</button>`}<button class="btn g" data-a="fechar" type="button">Cancelar</button><button class="btn" data-a="jok" type="button">Salvar</button>`);
 }
 
 /* Ficha */
@@ -483,6 +549,11 @@ const ACOES = {
   editaPg(id) { const p = S.pagtos.find(x => x.id === id); if (p) janelaPg(p); },
   novaCobranca(id) { const ref = mesVisto || refMes(hoje()); janelaPg({ id: novoId(), conta: id || '', tipo: id ? 'Implantação' : 'Outro', valor: null, venc: rota().r === 'pagamentos' && ref !== refMes(hoje()) ? ref + '-10' : hoje(), pago: null, criado: hoje() }); },
   dispensa(id) { const p = S.pagtos.find(x => x.id === id); if (!p) return; p.dispensado = !p.dispensado; agenda(); fecha(); render(); toast(p.dispensado ? 'Cobrança dispensada' : 'Voltou a cobrar'); },
+  mesCx(n) { mesCaixa = mesMais(mesCaixa || refMes(hoje()), +n); render(); },
+  novaMov(tipo) { janelaMov({ id: novoId(), tipo, valor: null, data: hoje(), cat: tipo === 'saida' ? 'Outros' : 'Outros', criado: new Date().toISOString() }); },
+  conferir() { janelaMov({ id: novoId(), tipo: 'saldo', valor: null, data: hoje(), criado: new Date().toISOString() }); },
+  editaMov(id) { const m = S.movs.find(x => x.id === id); if (m) janelaMov(m); },
+  apagaMov(id) { S.movs = S.movs.filter(x => x.id !== id); agenda(); fecha(); render(); toast('Apagado'); },
   fechar() { fecha(); },
   jok() { if (janela.ok) janela.ok(); }
 };
